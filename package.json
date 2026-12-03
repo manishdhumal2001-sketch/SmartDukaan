@@ -11,5 +11,9 @@
     "dev:frontend": "npm --prefix frontend run dev",
     "seed": "npm --prefix backend run seed",
     "build:frontend": "npm --prefix frontend run build"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "mongoose": "^9.13.2"
   }
 }

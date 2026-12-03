@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 
+import { connectDB, getMongoUri } from './config/db.js';
 import authRoutes from './routes/auth.js';
 import dashboardRoutes from './routes/dashboard.js';
 import productRoutes from './routes/products.js';
@@ -22,7 +23,11 @@ const app = express();
 app.use(helmet());
 app.use(
   cors({
-    origin: process.env.CLIENT_URL ? process.env.CLIENT_URL.split(',') : ['http://localhost:5173', 'http://127.0.0.1:5173'],
+    origin: process.env.CLIENT_URL
+      ? process.env.CLIENT_URL.split(',')
+      : process.env.VERCEL
+      ? true
+      : ['http://localhost:5173', 'http://127.0.0.1:5173'],
     credentials: true,
   })
 );
@@ -32,7 +37,27 @@ if (process.env.NODE_ENV !== 'test') {
 }
 
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', app: 'SmartDukaan API', timestamp: new Date().toISOString() });
+  res.json({
+    status: 'ok',
+    app: 'SmartDukaan API',
+    dbConfigured: Boolean(getMongoUri()),
+    timestamp: new Date().toISOString(),
+  });
+});
+
+// Ensure MongoDB connection for serverless environments (e.g. Vercel)
+app.use('/api', async (req, res, next) => {
+  if (req.path === '/health') return next();
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    res.status(503).json({
+      message:
+        err.message ||
+        'Database connection unavailable. Please configure MONGODB_URI in environment variables.',
+    });
+  }
 });
 
 app.use('/api/auth', authRoutes);
